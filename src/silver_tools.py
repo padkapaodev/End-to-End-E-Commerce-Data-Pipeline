@@ -32,7 +32,7 @@ class silverLayer:
     schema_details: dict
 
     def __post_init__(self):
-        self.data_column = list(self.schema_details.keys())
+        self.data_column = [column for column in self.schema_details.keys() if not column.startswith("_")]
         self.silver_path = f"project_cat.silver_layer.{self.table_name}"
         self.bad_data_path = f"project_cat.quarantine_layer.{self.table_name}"
 
@@ -104,6 +104,7 @@ class silverLayer:
                       .withColumn("reason", array(lit("_is_row_dup")))
                      )
         key_dup_df = (bronze_not_null
+                      .join(row_dup_df, ["_sk"], "left_anti")
                       .withColumn("cn", count("*").over(key_dup_window))
                       .filter(col("cn") > 1)
                       .drop(col("cn"))
