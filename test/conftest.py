@@ -40,7 +40,7 @@ def get_class_object():
                        keys=["order_id"],
                        schema_details={"order_id": "int",
                                     "qty": "int",
-                                    "amount": "float",
+                                    "amount": "int",
                                     "order_date": "date",
                                     "_sk": "int"})
 
@@ -49,7 +49,7 @@ def get_schema():
     return StructType([
         StructField("order_id", IntegerType(), True),
         StructField("qty", IntegerType(), True),
-        StructField("amount", FloatType(), True),
+        StructField("amount", IntegerType(), True),
         StructField("order_date", DateType(), True),
         StructField("_sk", IntegerType(), True)
     ])
