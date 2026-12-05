@@ -14,14 +14,14 @@ resources:
       tasks:
         - task_key: bronze
           notebook_task:
-            notebook_path: ./notebooks/01_bronze_nb
+            notebook_path: ./notebooks/01_bronze_nb.ipynb
         - task_key: silver
           depends_on:
             - task_key: bronze
           notebook_task:
-            notebook_path: ./notebooks/02_silver_nb
+            notebook_path: ./notebooks/02_silver_nb.ipynb
         - task_key: gold
           depends_on:
             - task_key: silver
           notebook_task:
-            notebook_path: ./notebooks/03_gold_nb
+            notebook_path: ./notebooks/03_gold_nb.ipynb
