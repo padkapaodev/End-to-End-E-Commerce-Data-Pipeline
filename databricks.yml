@@ -5,8 +5,7 @@ targets:
   dev:
     default: true
     mode: development
-    workspace:
-      host: ${DATABRICKS_HOST}
+    workspace: {}
 
 resources:
   jobs:
