@@ -33,3 +33,12 @@ jobs:
 
       - name: Run pytest
         run: pytest test -v
+
+      - name: Install Databricks CLI
+        uses: databricks/setup-cli@main
+
+      - name: Validate Databricks Bundle
+        env:
+          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_USER_TOKEN }}
+        run: databricks bundle validate -t dev
