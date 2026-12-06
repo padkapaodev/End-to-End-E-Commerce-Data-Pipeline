@@ -10,7 +10,7 @@ on:
 jobs:
   unit-test:
     runs-on: ubuntu-latest
-
+    
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -38,7 +38,10 @@ jobs:
         uses: databricks/setup-cli@main
 
       - name: Validate Databricks Bundle
+        run: databricks bundle validate -t dev
+
+      - name: Deploy Databricks Bundle (dev)
         env:
           DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
           DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_USER_TOKEN }}
-        run: databricks bundle validate -t dev
+        run: databricks bundle deploy -t dev
