@@ -41,7 +41,7 @@ jobs:
         run: databricks bundle validate -t dev
 
       - name: Deploy Databricks Bundle (dev)
-        env:
-          DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
-          DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_USER_TOKEN }}
+      env:
+        DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+        DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_SERVICE_PRINCIPAL_TOKEN }}
         run: databricks bundle deploy -t dev
