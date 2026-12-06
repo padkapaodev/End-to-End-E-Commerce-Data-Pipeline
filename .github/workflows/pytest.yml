@@ -41,6 +41,3 @@ jobs:
 
       - name: Validate Databricks Bundle
         run: databricks bundle validate -t dev
-
-      - name: Deploy Databricks Bundle (dev)
-        run: databricks bundle deploy -t dev
