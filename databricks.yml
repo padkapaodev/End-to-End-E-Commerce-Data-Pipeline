@@ -6,7 +6,7 @@ targets:
     default: true
     mode: development
     workspace: 
-      host: https://dbc-f9143266-bc07.cloud.databricks.com/
+      host: https://dbc-f9143266-bc07.cloud.databricks.com
 
 resources:
   jobs:
