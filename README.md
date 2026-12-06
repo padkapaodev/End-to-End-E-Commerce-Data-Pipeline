@@ -53,4 +53,3 @@ The pipeline follows the **Medallion Architecture** across three distinct layers
 ## Future Improvements
 
 - Adopt **Databricks Asset Bundles (DAB)** to define and manage pipeline jobs and workspace resources as Infrastructure as Code (`.yml`).
-- Configure **GitHub Actions** to automate CI/CD deployments upon pushing code updates to the repository.
