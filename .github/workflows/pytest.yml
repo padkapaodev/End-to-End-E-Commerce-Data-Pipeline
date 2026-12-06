@@ -10,7 +10,9 @@ on:
 jobs:
   unit-test:
     runs-on: ubuntu-latest
-    
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_SERVICE_PRINCIPAL_TOKEN }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -41,7 +43,4 @@ jobs:
         run: databricks bundle validate -t dev
 
       - name: Deploy Databricks Bundle (dev)
-    env:
-      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
-      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_SERVICE_PRINCIPAL_TOKEN }}
         run: databricks bundle deploy -t dev
