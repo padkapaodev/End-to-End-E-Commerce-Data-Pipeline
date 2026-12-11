@@ -35,6 +35,8 @@ class silverLayer:
         self.data_column = [column for column in self.schema_details.keys() if not column.startswith("_")]
         self.silver_path = f"project_cat.silver_layer.{self.table_name}"
         self.bad_data_path = f"project_cat.quarantine_layer.{self.table_name}"
+        self.watermark_path = "project_cat.default.silver_watermark"
+        self.batch_watermark = None
 
     @classmethod
     def get_config(cls, table_name):
@@ -51,14 +53,49 @@ class silverLayer:
             schema_details = config_table.schema_details
         )
     
-    def get_bronze_data(self):
+    def get_watermark(self):
 
         spark = SparkSession.builder.getOrCreate()
-        df = ( spark.table(self.file_path)
+        watermark = ( spark.table(self.watermark_path)
+                     .filter(col("table_name") == self.table_name)
+                     .first()
+        )
+        return watermark.last_processing_time if watermark else None
+
+    def get_bronze_data(self):
+
+        # read only bronze rows loaded after the last processed watermark
+        spark = SparkSession.builder.getOrCreate()
+        bronze_df = spark.table(self.file_path)
+
+        last_processing_time = self.get_watermark()
+        if last_processing_time is not None:
+            bronze_df = bronze_df.filter(col("_processing_time") > lit(last_processing_time))
+
+        self.batch_watermark = bronze_df.agg(max("_processing_time")).first()[0]
+        if self.batch_watermark is not None:
+            bronze_df = bronze_df.filter(col("_processing_time") <= lit(self.batch_watermark))
+
+        df = ( bronze_df
               .withColumn("_sk", monotonically_increasing_id())
               .drop("_file_name", "_rescued_data","_processing_time")
               )
-        return df 
+        return df
+
+    def update_watermark(self):
+
+        # call after silver and quarantine loads succeed
+        if self.batch_watermark is None:
+            return
+
+        spark = SparkSession.builder.getOrCreate()
+        source = spark.createDataFrame([(self.table_name, self.batch_watermark)],
+                                       "table_name string, last_processing_time timestamp")
+        ( DeltaTable.forName(spark, self.watermark_path).alias("t")
+            .merge(source.alias("s"), "t.table_name = s.table_name")
+            .whenMatchedUpdateAll()
+            .whenNotMatchedInsertAll()
+            .execute())
     
     def drop_dup_columns(self, main_table, df1, df2):
 

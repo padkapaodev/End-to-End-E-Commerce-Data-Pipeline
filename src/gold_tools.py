@@ -32,7 +32,7 @@ class goldLayer:
                                 "d1.product_category", 
                                 "d1.brand", "f1.quantity", 
                                 "f1.gross_sales", 
-                                "f2.discount_amount", 
+                                "f1.discount_amount",
                                 "f1.net_sales", 
                                 "f1.profit", 
                                 "f2.sales_channel")
@@ -76,7 +76,7 @@ class goldLayer:
                                         )
 
         monthly_summary = ( joined_df
-                    .groupBy( col("d.customer_id"), 
+                    .groupBy( col("f2.customer_id"),
                              col("d.customer_name"),
                              col("d.customer_segment"),
                              col("d.region"),
