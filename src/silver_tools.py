@@ -108,14 +108,13 @@ class silverLayer:
         intersect_wt_df1 = set(main_df.columns).intersection(set(df_1.columns))
         intersect_wt_df2 = set(main_df.columns).intersection(set(df_2.columns))
 
-        overlap_columns =  list(intersect_wt_df1.union(intersect_wt_df2))                                                      
+        overlap_columns =  list(intersect_wt_df1.union(intersect_wt_df2))
         key_not_drop = self.keys
         column_to_drop = [c for c in overlap_columns if c not in key_not_drop]
-        column_to_drop
 
-        droped_df = main_df.drop(*column_to_drop)
+        dropped_df = main_df.drop(*column_to_drop)
 
-        return droped_df
+        return dropped_df
 
     def get_key_null(self, bronze_df):
         null_statement = {f"_is_{column}_null": col(column).isNull()
