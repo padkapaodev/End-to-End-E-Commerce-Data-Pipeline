@@ -98,5 +98,9 @@ class goldLayer:
                             ))
         return monthly_summary
     
-    def load_into_gold(self, gold_df):
-            gold_df.write.mode("overwrite").saveAsTable(self.gold_path)
+    def load_into_gold(self, gold_df, schema=None):
+        # schema (StructType from utilities.get_schema) is the table contract in config_table:
+        # select exactly those columns, cast to the registered types, so a missing column fails loudly
+        if schema is not None:
+            gold_df = gold_df.select([col(f.name).cast(f.dataType) for f in schema.fields])
+        gold_df.write.mode("overwrite").saveAsTable(self.gold_path)
