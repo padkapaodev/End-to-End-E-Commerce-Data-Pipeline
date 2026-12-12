@@ -14,7 +14,7 @@ The pipeline follows the **Medallion Architecture** across three distinct layers
        │
        ▼  (Incremental Load, Data Cleaning, Validation & Quarantine)
 [Silver Layer]  ──► Processes only new Bronze records (watermark on _processing_time),
-       │            performs data quality checks (Nulls/Duplicates), routes invalid records to Quarantine,
+       │            performs data quality checks (Nulls/Types/Duplicates), routes invalid records to Quarantine,
        │            upserts clean data into a Star Schema (Fact & Dimension tables),
        │            and applies Delta optimization features (Liquid Clustering & Deletion Vectors)
        ▼  (Business Logic, Join & Aggregation)
@@ -39,7 +39,7 @@ The pipeline follows the **Medallion Architecture** across three distinct layers
 - **Incremental Silver Processing:** Tracks the last processed Bronze `_processing_time` per table in a `silver_watermark` table, so each run only validates and upserts newly ingested records. Each bad record is quarantined once, and corrected records arriving in later loads are applied as updates through `MERGE`.
 - **Delta Lake Optimization (`Liquid Clustering` & `Deletion Vectors`):** Applies `CLUSTER BY` on the fact tables' foreign keys used in Gold joins (`fact_sales.product_id`, `fact_orders.customer_id`) to improve join performance and data skipping without rigid partitioning or Z-order overhead, paired with `delta.enableDeletionVectors` to handle row-level updates from `MERGE` cleanly before compaction.
 - **Dedicated Table Maintenance Workflow:** Separates periodic `OPTIMIZE` and `VACUUM` operations into a dedicated maintenance notebook (`delta_maintenance_nb`) targeting the Silver tables, which receive incremental `MERGE` upserts, to balance read/join performance, storage cleanup, and compute cost.
-- **Automated Data Quality & Quarantine:** Implements validation rules in the Silver layer to catch null keys and duplicate records, isolating bad data with its failure reasons, source file (`_file_name`), and detection time (`_quarantined_at`) into a dedicated `quarantine_layer` schema before loading clean data.
+- **Automated Data Quality & Quarantine:** Implements validation rules in the Silver layer to catch null keys, type errors, and duplicate records, isolating bad data with its failure reasons, original unparsed values (`_rescued_data`), source file (`_file_name`), and detection time (`_quarantined_at`) into a dedicated `quarantine_layer` schema before loading clean data.
 - **On-Demand Data Loading:** Optimizes resource usage in the Gold layer by loading only the specific Silver tables required for each individual Data Mart transformation.
 - **Orchestration & CI:** Defines the Bronze → Silver → Gold job as code with Databricks Asset Bundles, and runs PySpark unit tests for the Silver data quality logic on pushes and pull requests to `main` through GitHub Actions.
 
@@ -56,5 +56,4 @@ The pipeline follows the **Medallion Architecture** across three distinct layers
 
 ## Future Improvements
 
-- Extend the Silver data quality rules with type validation (`try_cast`) and Auto Loader `_rescued_data` checks so malformed values are quarantined instead of cast to null.
 - Schedule the maintenance notebook as its own job in the bundle.

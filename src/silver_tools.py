@@ -78,7 +78,7 @@ class silverLayer:
 
         df = ( bronze_df
               .withColumn("_sk", monotonically_increasing_id())
-              .drop("_rescued_data","_processing_time")
+              .drop("_processing_time")
               )
         return df
 
@@ -100,7 +100,7 @@ class silverLayer:
     def drop_dup_columns(self, main_table, df1, df2):
 
         spark = SparkSession.builder.getOrCreate()
-        main_df = main_table.select("_sk", "_file_name", *self.data_column)
+        main_df = main_table.select("_sk", "_file_name", "_rescued_data", *self.data_column)
 
         df_1 = spark.table(f"project_cat.bronze_layer.{df1}")
         df_2 = spark.table(f"project_cat.bronze_layer.{df2}")
@@ -109,7 +109,7 @@ class silverLayer:
         intersect_wt_df2 = set(main_df.columns).intersection(set(df_2.columns))
 
         overlap_columns =  list(intersect_wt_df1.union(intersect_wt_df2))
-        key_not_drop = [*self.keys, "_file_name"]
+        key_not_drop = [*self.keys, "_file_name", "_rescued_data"]
         column_to_drop = [c for c in overlap_columns if c not in key_not_drop]
 
         dropped_df = main_df.drop(*column_to_drop)
@@ -126,20 +126,33 @@ class silverLayer:
 
         return key_null_df
     
-    def get_dup_data(self, bronze_df, key_null_df):
+    def get_type_error(self, bronze_df):
 
-        bronze_not_null = bronze_df.join(key_null_df, ["_sk"], "left_anti")
+        # value does not fit the registered type, or auto loader could not parse it
+        invalid_statement = {f"_is_{column}_invalid": expr(f"`{column}` is not null and try_cast(`{column}` as {self.schema_details[column]}) is null")
+                              for column in self.data_column}
+        invalid_statement["_is_data_rescued"] = col("_rescued_data").isNotNull()
+
+        type_error_df = ( bronze_df.withColumns(invalid_statement)
+                         .transform(get_reason)
+                         )
+
+        return type_error_df
+    
+    def get_dup_data(self, bronze_df, invalid_df):
+
+        bronze_valid = bronze_df.join(invalid_df, ["_sk"], "left_anti")
 
         row_dup_window = Window.partitionBy(self.data_column).orderBy("_sk")
         key_dup_window = Window.partitionBy(self.keys)
 
-        row_dup_df = ( bronze_not_null
+        row_dup_df = ( bronze_valid
                       .withColumn("rn", row_number().over(row_dup_window))
                       .filter(col("rn") > 1)
                       .drop(col("rn"))
                       .withColumn("reason", array(lit("_is_row_dup")))
                      )
-        key_dup_df = (bronze_not_null
+        key_dup_df = (bronze_valid
                       .join(row_dup_df, ["_sk"], "left_anti")
                       .withColumn("cn", count("*").over(key_dup_window))
                       .filter(col("cn") > 1)
@@ -153,11 +166,11 @@ class silverLayer:
         
         return dup_df
     
-    def get_bad_data(self, key_null_df, dup_df):
+    def get_bad_data(self, invalid_df, dup_df):
 
-        bad_data = (key_null_df
+        bad_data = (invalid_df
                     .unionByName(dup_df)
-                    .groupby("_sk", "_file_name", *self.data_column)
+                    .groupby("_sk", "_file_name", "_rescued_data", *self.data_column)
                     .agg(flatten(collect_list("reason")).alias("reason"))
                     )
         return bad_data
@@ -168,7 +181,7 @@ class silverLayer:
         
         cleaned_data = (bronze_df.join(bad_data, ["_sk"], "left_anti")
                         .withColumns(cast_statement)
-                        .drop("_sk", "_file_name"))
+                        .drop("_sk", "_file_name", "_rescued_data"))
         
         return cleaned_data
     
