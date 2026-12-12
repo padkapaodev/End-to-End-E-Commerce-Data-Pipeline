@@ -6,7 +6,7 @@ from pyspark.sql import SparkSession
 
 
 def get_reason(df):
-    control_column = [column for column in df.columns if column.startswith("_") and column != "_sk"]
+    control_column = [column for column in df.columns if column.startswith("_is_")]
     filter_statement = " or ".join(column for column in control_column)
     data_column = [column for column in df.columns if column not in control_column and column != "_sk"]
 
@@ -78,7 +78,7 @@ class silverLayer:
 
         df = ( bronze_df
               .withColumn("_sk", monotonically_increasing_id())
-              .drop("_file_name", "_rescued_data","_processing_time")
+              .drop("_rescued_data","_processing_time")
               )
         return df
 
@@ -100,7 +100,7 @@ class silverLayer:
     def drop_dup_columns(self, main_table, df1, df2):
 
         spark = SparkSession.builder.getOrCreate()
-        main_df = main_table.select("_sk", *self.data_column)
+        main_df = main_table.select("_sk", "_file_name", *self.data_column)
 
         df_1 = spark.table(f"project_cat.bronze_layer.{df1}")
         df_2 = spark.table(f"project_cat.bronze_layer.{df2}")
@@ -109,7 +109,7 @@ class silverLayer:
         intersect_wt_df2 = set(main_df.columns).intersection(set(df_2.columns))
 
         overlap_columns =  list(intersect_wt_df1.union(intersect_wt_df2))
-        key_not_drop = self.keys
+        key_not_drop = [*self.keys, "_file_name"]
         column_to_drop = [c for c in overlap_columns if c not in key_not_drop]
 
         dropped_df = main_df.drop(*column_to_drop)
@@ -157,7 +157,7 @@ class silverLayer:
 
         bad_data = (key_null_df
                     .unionByName(dup_df)
-                    .groupby("_sk", *self.data_column)
+                    .groupby("_sk", "_file_name", *self.data_column)
                     .agg(flatten(collect_list("reason")).alias("reason"))
                     )
         return bad_data
@@ -167,7 +167,8 @@ class silverLayer:
         cast_statement = {column: col(column).cast(column_type) for column,column_type in self.schema_details.items()}
         
         cleaned_data = (bronze_df.join(bad_data, ["_sk"], "left_anti")
-                        .withColumns(cast_statement))
+                        .withColumns(cast_statement)
+                        .drop("_sk", "_file_name"))
         
         return cleaned_data
     
@@ -186,4 +187,10 @@ class silverLayer:
             cleaned_data.write.mode("overwrite").saveAsTable(self.silver_path)
 
     def load_bad_data(self, bad_data):
-        bad_data.write.mode("append").saveAsTable(self.bad_data_path)
+
+        # record when bad data is detected, its source file is in _file_name
+        ( bad_data.withColumn("_quarantined_at", current_timestamp())
+            .write
+            .mode("append")
+            .option("mergeSchema", True)
+            .saveAsTable(self.bad_data_path))
