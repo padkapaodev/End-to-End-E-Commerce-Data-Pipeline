@@ -7,10 +7,11 @@ class bronzeLayer:
     table_name: str 
     schema_location: str
     checkpoint_location: str
+    landing_path: str
     format: str = "csv"
 
     @classmethod
-    def get_config(cls, table_name):
+    def get_config(cls, table_name, landing_path):
 
         spark = SparkSession.builder.getOrCreate()
         config_table = ( spark.table("project_cat.default.config_table")
@@ -20,7 +21,8 @@ class bronzeLayer:
         return cls(
             table_name = config_table.table_name,
             schema_location = config_table.schema_location,
-            checkpoint_location = config_table.checkpoint_location
+            checkpoint_location = config_table.checkpoint_location,
+            landing_path = landing_path
         )
 
     def get_data(self):
@@ -32,7 +34,7 @@ class bronzeLayer:
             .option("cloudFiles.schemaEvolutionMode", "addNewColumnsWithTypeWidening")
             .option("cloudFiles.inferColumnTypes", True)
             .option("cloudFiles.schemaLocation", self.schema_location)
-            .load(f"/Volumes/project_cat/landing_zone/raw_files/{self.table_name}")
+            .load(f"{self.landing_path.rstrip('/')}/{self.table_name}")
             .withColumn("_file_name", col("_metadata.file_name"))
             .withColumn("_processing_time", current_timestamp())
         )
