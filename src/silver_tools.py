@@ -76,8 +76,9 @@ class silverLayer:
         if self.batch_watermark is not None:
             bronze_df = bronze_df.filter(col("_processing_time") <= lit(self.batch_watermark))
 
+        # row id stored by delta row tracking, same value on every read
         df = ( bronze_df
-              .withColumn("_sk", monotonically_increasing_id())
+              .withColumn("_sk", col("_metadata.row_id"))
               .drop("_processing_time")
               )
         return df
