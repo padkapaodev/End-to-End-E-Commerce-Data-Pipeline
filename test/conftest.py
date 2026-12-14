@@ -44,6 +44,18 @@ def get_class_object():
                                     "order_date": "date",
                                     "_sk": "int"})
 
+# same table with a composite key, like the fact tables
+@pytest.fixture(scope="session")
+def get_composite_key_object():
+    return silverLayer(table_name="test_table",
+                       file_path="file_path",
+                       keys=["order_id", "qty"],
+                       schema_details={"order_id": "int",
+                                    "qty": "int",
+                                    "amount": "int",
+                                    "order_date": "date",
+                                    "_sk": "int"})
+
 @pytest.fixture(scope="session")
 def get_schema():
     return StructType([
@@ -53,7 +65,16 @@ def get_schema():
         StructField("order_date", DateType(), True),
         StructField("_sk", IntegerType(), True)
     ])
-    
 
-
-
+# same columns as get_schema before casting, with qty still a string
+@pytest.fixture(scope="session")
+def get_raw_schema():
+    return StructType([
+        StructField("order_id", IntegerType(), True),
+        StructField("qty", StringType(), True),
+        StructField("amount", IntegerType(), True),
+        StructField("order_date", DateType(), True),
+        StructField("_file_name", StringType(), True),
+        StructField("_rescued_data", StringType(), True),
+        StructField("_sk", IntegerType(), True)
+    ])
