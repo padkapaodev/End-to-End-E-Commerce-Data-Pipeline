@@ -188,6 +188,10 @@ class silverLayer:
     
     def load_into_silver(self, cleaned_data):
 
+        # no new bronze rows, nothing to load
+        if self.batch_watermark is None:
+            return
+
         spark = cleaned_data.sparkSession
         if spark.catalog.tableExists(self.silver_path):
             target = DeltaTable.forName(spark, (self.silver_path))
@@ -201,6 +205,9 @@ class silverLayer:
             cleaned_data.write.mode("overwrite").saveAsTable(self.silver_path)
 
     def load_bad_data(self, bad_data):
+
+        if self.batch_watermark is None:
+            return
 
         # record when bad data is detected, its source file is in _file_name
         ( bad_data.withColumn("_quarantined_at", current_timestamp())
