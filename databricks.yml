@@ -8,10 +8,19 @@ targets:
     workspace:
       host: https://dbc-f9143266-bc07.cloud.databricks.com/
 
+  prod:
+    mode: production
+    workspace:
+      host: https://dbc-f9143266-bc07.cloud.databricks.com/
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+
 resources:
   jobs:
     ecommerce_medallion_job:
-      name: "[${bundle.target}] E-Commerce Medallion Pipeline"
+      name: E-Commerce Medallion Pipeline
+      # one run at a time, bronze streams share their checkpoints
+      max_concurrent_runs: 1
+      performance_target: STANDARD
       tasks:
         - task_key: bronze
           notebook_task:

@@ -33,6 +33,7 @@ class bronzeLayer:
             .option("cloudFiles.format", self.format)
             .option("cloudFiles.schemaEvolutionMode", "addNewColumnsWithTypeWidening")
             .option("cloudFiles.inferColumnTypes", True)
+            .option("header", True)
             .option("cloudFiles.schemaLocation", self.schema_location)
             .load(f"{self.landing_path.rstrip('/')}/{self.table_name}")
             .withColumn("_file_name", col("_metadata.file_name"))

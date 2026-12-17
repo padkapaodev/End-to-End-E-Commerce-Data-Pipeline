@@ -41,7 +41,7 @@ The pipeline follows the **Medallion Architecture** across three distinct layers
 - **Dedicated Table Maintenance Workflow:** Separates periodic `OPTIMIZE` and `VACUUM` operations into a dedicated maintenance notebook (`delta_maintenance_nb`) targeting the Silver tables, which receive incremental `MERGE` upserts, to balance read/join performance, storage cleanup, and compute cost.
 - **Automated Data Quality & Quarantine:** Implements validation rules in the Silver layer to catch null keys, type errors, and duplicate records, isolating bad data with its failure reasons, original unparsed values (`_rescued_data`), source file (`_file_name`), and detection time (`_quarantined_at`) into a dedicated `quarantine_layer` schema before loading clean data.
 - **On-Demand Data Loading:** Optimizes resource usage in the Gold layer by loading only the specific Silver tables required for each individual Data Mart transformation.
-- **Orchestration & CI:** Defines the Bronze → Silver → Gold job as code with Databricks Asset Bundles, and runs PySpark unit tests for the Silver data quality logic on pushes and pull requests to `main` through GitHub Actions.
+- **Orchestration & CI:** Defines the Bronze → Silver → Gold job as code with Databricks Asset Bundles, with `dev` and `prod` targets. GitHub Actions runs the PySpark unit tests for the Silver data quality logic and validates the bundle on every pull request to `main`, then deploys to `prod` on merge.
 
 ## Data Models
 
